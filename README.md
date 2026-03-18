@@ -10,9 +10,9 @@ This repository packages the infrastructure needed to assess presentation qualit
 
 The repository currently covers:
 
-- local video artifact extraction with `ffmpeg` and `ffprobe`
+- local video artifact extraction with `ffmpeg` (or the bundled `imageio-ffmpeg` fallback)
 - batch manifest generation for one or more recordings
-- transcript generation via a locally installed Whisper-compatible CLI
+- transcript generation via OpenAI-hosted transcription or a locally installed Whisper-compatible CLI
 - a lightweight upload UI and polling API for single-recording evaluation
 - evaluator integration for either an OpenAI model or a Wispr-hosted OpenAI-compatible endpoint
 - rubric-driven JSON review output and CSV export helpers
@@ -35,16 +35,18 @@ The repository does not ship real customer data, media, transcripts, personal cl
 ## Prerequisites
 
 - Python 3.9+
-- `ffmpeg` and `ffprobe` on your `PATH`
-- a Whisper-compatible CLI available as `whisper`, or a compatible replacement wired into the scripts
+- `ffmpeg` on your `PATH`, or allow `imageio-ffmpeg` to provide the fallback binary
+- if you set `TRANSCRIPTION_PROVIDER=whisper_cli`, a Whisper-compatible CLI available as `whisper`
+- for live hosted transcription or scoring, the provider credentials described below
 
 ## Quick start
 
 1. Clone the repository.
 2. Create a virtual environment and activate it.
-3. Install the Python dependencies, including your transcript/judging dependencies.
-4. Copy `.env.example` to `.env` and supply your own evaluator settings.
-5. Put a presentation recording somewhere outside the repository or in a gitignored local directory such as `uploads/`.
+3. Install the Python dependencies.
+4. Copy `.env.example` to `.env`.
+5. Choose a configuration profile that matches how you want to run transcription and scoring.
+6. Put a presentation recording somewhere outside the repository or in a gitignored local directory such as `uploads/`.
 
 Example setup:
 
@@ -56,6 +58,15 @@ cp .env.example .env
 mkdir -p uploads
 ```
 
+If you prefer not to activate the environment, the equivalent explicit commands are:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+mkdir -p uploads output tmp
+```
+
 For the default app workflow, the web server uses:
 
 - OpenAI audio transcription for timestamped transcript generation
@@ -63,6 +74,43 @@ For the default app workflow, the web server uses:
 - either an OpenAI reasoning model or a Wispr-hosted OpenAI-compatible evaluator
 
 If you want to use the older local Whisper CLI path for helper scripts, set `TRANSCRIPTION_PROVIDER=whisper_cli` and install `openai-whisper` separately.
+
+If you need to point extraction at a non-default binary, set `FFMPEG_BINARY=/absolute/path/to/ffmpeg`.
+
+## Environment variables
+
+`.env.example` is the public source of truth for local setup. The most common combinations are:
+
+- `MOCK_SCORING=true`: skip the rubric scoring API call while keeping transcription enabled
+- `JUDGE_PROVIDER=openai` plus `OPENAI_API_KEY` and `OPENAI_MODEL`: live evaluation with OpenAI
+- `JUDGE_PROVIDER=wispr` plus `WISPR_API_KEY`, `WISPR_API_BASE_URL`, and `WISPR_MODEL`: live evaluation with a Wispr-hosted OpenAI-compatible endpoint
+- `TRANSCRIPTION_PROVIDER=openai` plus `OPENAI_API_KEY`: timestamped transcription through OpenAI audio transcription
+- `TRANSCRIPTION_PROVIDER=whisper_cli`: local transcription through the `whisper` CLI on your `PATH`
+
+Less commonly changed but still supported:
+
+- `JUDGE_ENABLE_VISION=true` to send sampled screenshots to the evaluator
+- `TRANSCRIPT_CHAR_LIMIT`, `MAX_SCREENSHOTS_FOR_JUDGE`, and `REQUEST_TIMEOUT_SECONDS` to tune request size and runtime behavior
+- `UPLOADS_DIR`, `OUTPUT_DIR`, and `TMP_DIR` to move local write paths outside the defaults
+
+For a fully local smoke test with no hosted APIs, use this minimal `.env` and install the `whisper` CLI:
+
+```dotenv
+MOCK_SCORING=true
+TRANSCRIPTION_PROVIDER=whisper_cli
+WHISPER_MODEL=base
+```
+
+For the fastest hosted smoke test, use this minimal `.env`:
+
+```dotenv
+MOCK_SCORING=true
+TRANSCRIPTION_PROVIDER=openai
+OPENAI_API_KEY=replace-with-your-own-key
+OPENAI_TRANSCRIPTION_MODEL=whisper-1
+```
+
+That keeps the real transcription path enabled while replacing rubric scoring with deterministic placeholder feedback for UI validation.
 
 ## Upload UI
 
@@ -82,7 +130,7 @@ The web app:
 - dispatches a browser `evaluation:completed` event when the result arrives
 - can use either `OPENAI_API_KEY` with an OpenAI model or `WISPR_API_KEY` with a Wispr-hosted OpenAI-compatible endpoint
 - keeps image inputs disabled by default unless `JUDGE_ENABLE_VISION=true`
-- can run with `MOCK_SCORING=true` for UI-only validation without a live judge
+- can run with `MOCK_SCORING=true` for UI-only validation without a live judge, as long as transcription is still configured
 
 The single-upload frontend path intentionally stays simple:
 
@@ -93,6 +141,29 @@ The single-upload frontend path intentionally stays simple:
 5. return structured scores to the frontend
 
 The batch scripts remain in the repo for helper workflows, but the web app does not depend on an extra audit pass.
+
+## Reproducing the local environment
+
+From a fresh clone, this is the expected sequence:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+```
+
+Recommended verification steps:
+
+1. Confirm the server starts without import errors.
+2. Open `http://127.0.0.1:8000`.
+3. Upload a small sample recording under `MAX_UPLOAD_MB`.
+4. Verify that generated files appear only under `uploads/`, `output/`, or `tmp/`, all of which are gitignored.
+
+If you only want to validate the app boots, `curl http://127.0.0.1:8000/api/health` should return `{"status":"ok"}` once the server is running.
+
+That boot-level health check does not require live evaluator credentials until you actually upload a file.
 
 ## Deployment
 
@@ -109,17 +180,28 @@ Recommended Vercel environment variables:
 - `OPENAI_API_BASE_URL`
 - `OPENAI_TRANSCRIPTION_MODEL`
 - `OPENAI_MODEL`
+- `WISPR_API_KEY`
+- `WISPR_API_BASE_URL`
+- `WISPR_MODEL`
 - `JUDGE_ENABLE_VISION`
 - `TRANSCRIPTION_PROVIDER`
 - `MAX_UPLOAD_MB`
 - `SCREENSHOT_INTERVAL_SEC`
 - `SCREENSHOT_OFFSET_SEC`
+- `TRANSCRIPT_CHAR_LIMIT`
+- `MAX_SCREENSHOTS_FOR_JUDGE`
+- `REQUEST_TIMEOUT_SECONDS`
+- `UPLOADS_DIR`
+- `OUTPUT_DIR`
+- `TMP_DIR`
 
 Notes:
 
 - Preview deployment is the safe default.
 - The Vercel deployment is best suited for demos and smaller uploads. The local/self-hosted mode remains the more reliable option for long-running evaluations.
 - No secrets belong in the repo. Configure them only in `.env` locally or in Vercel project env vars.
+
+Before publishing the repository, check that `.env`, `.env.*`, `.vercel/`, `uploads/`, `output/`, and `tmp/` are still ignored and that no deployment secrets were copied into committed examples.
 
 ## Batch workflow
 
@@ -146,6 +228,8 @@ At that point your judging service or local scorer can read the generated transc
 python3 scripts/merge_reviews_into_csv.py
 ```
 
+Each review JSON must include `submission_slug` so the merge step can match it back to the generated scaffold row.
+
 ## Scoring flow
 
 The default rubric scores the following criteria from 0 to 5:
@@ -163,6 +247,14 @@ An overall presentation score is then stored alongside evidence timestamps and r
 - Keep API keys only in local environment files or your deployment platform's secret store.
 - Do not store any personal Google Drive links or presenter-identifying data in committed examples.
 - Replace any sample paths, URLs, or submitter labels before publishing derived work.
+
+## Public release checklist
+
+- Run `git status --short --ignored` and confirm only intentional tracked changes remain.
+- Check `git ls-files` output for unexpected media, exports, or local config files.
+- Review `.env.example` instead of publishing a real `.env`.
+- Verify committed examples use placeholder names, paths, and URLs only.
+- Make sure the README still matches the current env vars and startup command.
 
 ## Using the repo after cloning
 

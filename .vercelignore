@@ -1,5 +1,8 @@
 .env
+.env.*
 .venv
+.pycache/
+.vercel/
 node_modules
 output
 uploads
