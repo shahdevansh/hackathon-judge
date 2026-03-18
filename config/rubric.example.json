@@ -1,0 +1,33 @@
+{
+  "name": "presentation-soft-skills-rubric",
+  "score_range": {
+    "min": 0,
+    "max": 5
+  },
+  "criteria": [
+    {
+      "key": "clarity",
+      "label": "Clarity",
+      "description": "How clearly the presenter communicates the core message and supporting points."
+    },
+    {
+      "key": "fluidity",
+      "label": "Fluidity",
+      "description": "How smoothly the presentation flows between sections without hesitation or confusion."
+    },
+    {
+      "key": "ease_of_understanding",
+      "label": "Ease of Understanding",
+      "description": "How easy it is for a viewer with no prior context to follow the explanation."
+    },
+    {
+      "key": "visual_representation",
+      "label": "Visual Representation",
+      "description": "How effectively slides, on-screen demos, and other visuals support the talk."
+    }
+  ],
+  "overall_score": {
+    "label": "Presentation Score",
+    "description": "Overall 0-5 score that summarizes the presenter's communication effectiveness."
+  }
+}

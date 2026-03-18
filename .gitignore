@@ -1,0 +1,24 @@
+.DS_Store
+.env
+.venv/
+__pycache__/
+*.pyc
+.vercel/
+
+# Local/generated evaluation artifacts
+output/
+uploads/
+tmp/
+
+# Local media
+*.mp4
+*.mov
+*.m4v
+*.wav
+*.mp3
+
+# Node/build artifacts for the future frontend
+node_modules/
+dist/
+build/
+.next/

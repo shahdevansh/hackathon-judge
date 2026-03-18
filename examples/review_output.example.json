@@ -1,0 +1,23 @@
+{
+  "submission_name": "sample-presentation",
+  "status": "scored",
+  "criterion_scores": {
+    "clarity": 4,
+    "fluidity": 4,
+    "ease_of_understanding": 5,
+    "visual_representation": 3
+  },
+  "criterion_comments": {
+    "clarity": "The presenter explained the problem and solution in a direct way.",
+    "fluidity": "Transitions were mostly smooth with one brief pause during the demo.",
+    "ease_of_understanding": "A first-time viewer can follow the narrative without extra context.",
+    "visual_representation": "Slides support the message but some labels are small."
+  },
+  "overall_presentation_score": 4,
+  "summary_comment": "Strong delivery overall with room to improve slide readability.",
+  "evidence_timestamps": [
+    "00:00:18",
+    "00:01:42"
+  ],
+  "risks_or_uncertainties": []
+}

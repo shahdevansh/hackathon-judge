@@ -1,0 +1,7 @@
+fastapi
+httpx
+imageio-ffmpeg
+jinja2
+python-dotenv
+python-multipart
+uvicorn[standard]

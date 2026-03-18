@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Presentation Quality Evaluator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@400;500;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Libre+Baskerville:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Presentation quality review</p>
+          <h1>Sharpen your presentation before it counts.</h1>
+          <p class="lede">
+            Upload a recording and get focused feedback on how clearly you speak,
+            how smoothly you present, and how well your visuals support the story.
+          </p>
+          <div class="hero-points" aria-label="Why presenters use this">
+            <article class="hero-point">
+              <strong>Spot weak moments fast</strong>
+            </article>
+            <article class="hero-point">
+              <strong>Get feedback by timestamp</strong>
+            </article>
+            <article class="hero-point">
+              <strong>Improve clarity, pacing, and visuals</strong>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="desk-grid">
+        <section class="panel submission-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Upload</p>
+              <h2>Upload your presentation video.</h2>
+            </div>
+            <p class="panel-copy">Get a score, targeted feedback, and specific moments to improve.</p>
+          </div>
+
+          <form id="upload-form" class="upload-form">
+            <label class="file-picker" for="video-file">
+              <span class="file-picker-overline">Presentation video</span>
+              <strong class="file-picker-title">Choose a presentation file</strong>
+              <span class="file-picker-copy">
+                Accepted formats include MP4, MOV, WEBM, MPEG, and related video
+                variants.
+              </span>
+              <span id="selected-file" class="selected-file">No file chosen yet.</span>
+              <input
+                id="video-file"
+                name="file"
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v,video/mpeg,video/*"
+                required
+              />
+            </label>
+
+            <div class="form-footer">
+              <div class="form-sidecopy">
+                <p class="form-note">Supports MP4, MOV, WEBM, MPEG, and related video formats.</p>
+                <p class="form-subnote">Keep files under {{ max_upload_mb }}MB for the smoothest turnaround.</p>
+              </div>
+              <button id="submit-button" type="submit">
+                <span id="submit-label">Get feedback</span>
+              </button>
+            </div>
+          </form>
+          <p id="form-error" class="error" hidden></p>
+        </section>
+
+        <aside class="panel process-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="eyebrow">How it works</p>
+              <h2>How each upload is processed and judged.</h2>
+            </div>
+          </div>
+          <div class="process-sections">
+            <section class="process-section">
+              <p class="section-label">Processing steps</p>
+              <ol class="desk-list">
+                <li>
+                  <strong>1. Intake the file</strong>
+                  <span>The upload is queued and prepared for evaluation.</span>
+                </li>
+                <li>
+                  <strong>2. Extract evidence</strong>
+                  <span>Audio, transcript timestamps, and screenshot samples are generated.</span>
+                </li>
+                <li>
+                  <strong>3. Score the presentation</strong>
+                  <span>The evaluator reviews the evidence and assigns rubric marks.</span>
+                </li>
+                <li>
+                  <strong>4. Return results</strong>
+                  <span>You receive the overall score, criterion feedback, timestamps, and caveats.</span>
+                </li>
+              </ol>
+            </section>
+
+            <section class="process-section">
+              <p class="section-label">Judging criteria</p>
+              <ul class="desk-list criteria-list">
+                <li>
+                  <strong>Clarity</strong>
+                  <span>How directly the presentation communicates its key ideas.</span>
+                </li>
+                <li>
+                  <strong>Fluidity</strong>
+                  <span>How smoothly the talk moves between points and keeps pace.</span>
+                </li>
+                <li>
+                  <strong>Ease of understanding</strong>
+                  <span>How accessible the story is to someone new to the topic.</span>
+                </li>
+                <li>
+                  <strong>Visual representation</strong>
+                  <span>How well slides and on-screen material support the spoken message.</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </aside>
+      </section>
+
+      <section id="status-panel" class="panel status-panel" hidden>
+        <div class="status-banner">
+          <div>
+            <p class="eyebrow">Progress</p>
+            <h2>Current evaluation status</h2>
+          </div>
+          <div class="status-badge-wrap">
+            <p id="status-pill" class="pill">queued</p>
+            <span id="progress-label" class="progress-label">2%</span>
+          </div>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-summary">
+            <p class="status-copy" id="status-message">Preparing upload.</p>
+            <div class="progress">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div class="status-notes">
+              <p>
+                <span class="status-note-label">Submitted file</span>
+                <strong id="status-file">Awaiting file selection</strong>
+              </p>
+              <p>
+                <span class="status-note-label">Current stage</span>
+                <strong id="status-stage">Queued</strong>
+              </p>
+            </div>
+          </div>
+
+          <ol id="stage-list" class="stage-list">
+            <li data-stage="queued">
+              <span class="stage-step">01</span>
+              <div>
+                <strong>Queued</strong>
+                <span>Your presentation is waiting to be processed.</span>
+              </div>
+            </li>
+            <li data-stage="starting">
+              <span class="stage-step">02</span>
+              <div>
+                <strong>Starting</strong>
+                <span>The evaluation job is starting.</span>
+              </div>
+            </li>
+            <li data-stage="extracting">
+              <span class="stage-step">03</span>
+              <div>
+                <strong>Extracting</strong>
+                <span>Audio and visual artifacts are prepared.</span>
+              </div>
+            </li>
+            <li data-stage="transcribing">
+              <span class="stage-step">04</span>
+              <div>
+                <strong>Transcribing</strong>
+                <span>Speech is converted into timestamped text.</span>
+              </div>
+            </li>
+            <li data-stage="evaluating">
+              <span class="stage-step">05</span>
+              <div>
+                <strong>Evaluating</strong>
+                <span>The rubric is scored against the evidence.</span>
+              </div>
+            </li>
+            <li data-stage="finalizing">
+              <span class="stage-step">06</span>
+              <div>
+                <strong>Finalizing</strong>
+                <span>The final results are being prepared.</span>
+              </div>
+            </li>
+            <li data-stage="completed">
+              <span class="stage-step">07</span>
+              <div>
+                <strong>Completed</strong>
+                <span>Your evaluation results are ready.</span>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="live-process-grid">
+          <article class="process-block">
+            <div class="result-block-heading">
+              <h3>Transcript and screenshots</h3>
+              <p id="transcript-headline">
+                Screenshots and transcript excerpts will appear here while the presentation is being processed.
+              </p>
+            </div>
+            <div class="table-wrap">
+              <table class="transcript-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Frame</th>
+                    <th scope="col">Transcript excerpt</th>
+                  </tr>
+                </thead>
+                <tbody id="transcript-rows">
+                  <tr>
+                    <td colspan="3" class="empty-cell">
+                      Waiting for the first extraction artifacts.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="process-block">
+            <div class="result-block-heading">
+              <h3>Scoring progress</h3>
+              <p id="evaluation-headline">
+                Each judging criterion will be scored one at a time before the final result is returned.
+              </p>
+            </div>
+
+            <div id="evaluation-current" class="evaluation-current is-empty">
+              <p class="evaluation-kicker">Current question</p>
+              <h4>Waiting for rubric scoring to begin.</h4>
+              <p>No reasoning is available yet.</p>
+            </div>
+
+            <div id="evaluation-list" class="evaluation-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="results-panel" class="panel results-panel" hidden>
+        <div class="results-banner">
+          <div>
+            <p class="eyebrow">Results</p>
+            <h2 id="submission-name">Presentation</h2>
+          </div>
+          <div class="overall-score" id="overall-score-wrap">
+            <span>Overall mark</span>
+            <strong id="overall-score">0</strong>
+            <small>out of 5</small>
+          </div>
+        </div>
+
+        <div class="results-strip">
+          <article class="result-fact">
+            <span>Strongest mark</span>
+            <strong id="best-criterion">Pending</strong>
+          </article>
+          <article class="result-fact">
+            <span>Needs attention</span>
+            <strong id="focus-criterion">Pending</strong>
+          </article>
+          <article class="result-fact">
+            <span>Evidence noted</span>
+            <strong id="evidence-count">0 timestamps</strong>
+          </article>
+        </div>
+
+        <article class="result-block summary-block">
+          <div class="result-block-heading">
+            <h3>Summary</h3>
+            <p>A concise overview of the presentation evaluation.</p>
+          </div>
+          <p id="summary-comment"></p>
+        </article>
+
+        <section>
+          <div class="result-block-heading">
+            <h3>Criterion marks</h3>
+            <p>Each mark includes a supporting note from the evaluator.</p>
+          </div>
+          <div id="score-grid" class="score-grid"></div>
+        </section>
+
+        <div class="results-columns">
+          <article class="result-block">
+            <div class="result-block-heading">
+              <h3>Evidence timestamps</h3>
+              <p>Moments the evaluator cited while scoring the presentation.</p>
+            </div>
+            <div id="timestamps" class="chips"></div>
+          </article>
+
+          <article class="result-block">
+            <div class="result-block-heading">
+              <h3>Risks or uncertainties</h3>
+              <p>Notes where the evaluator flagged ambiguity or missing signal.</p>
+            </div>
+            <ul id="risks" class="plain-list"></ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const STAGE_ORDER = [
+        "queued",
+        "starting",
+        "extracting",
+        "transcribing",
+        "evaluating",
+        "finalizing",
+        "completed",
+      ];
+
+      const form = document.getElementById("upload-form");
+      const fileInput = document.getElementById("video-file");
+      const selectedFile = document.getElementById("selected-file");
+      const submitButton = document.getElementById("submit-button");
+      const submitLabel = document.getElementById("submit-label");
+      const errorNode = document.getElementById("form-error");
+      const statusPanel = document.getElementById("status-panel");
+      const statusMessage = document.getElementById("status-message");
+      const statusPill = document.getElementById("status-pill");
+      const statusFile = document.getElementById("status-file");
+      const statusStage = document.getElementById("status-stage");
+      const progressBar = document.getElementById("progress-bar");
+      const progressLabel = document.getElementById("progress-label");
+      const stageList = document.getElementById("stage-list");
+      const resultsPanel = document.getElementById("results-panel");
+      const scoreGrid = document.getElementById("score-grid");
+      const summaryComment = document.getElementById("summary-comment");
+      const overallScore = document.getElementById("overall-score");
+      const overallScoreWrap = document.getElementById("overall-score-wrap");
+      const submissionName = document.getElementById("submission-name");
+      const timestamps = document.getElementById("timestamps");
+      const risks = document.getElementById("risks");
+      const bestCriterion = document.getElementById("best-criterion");
+      const focusCriterion = document.getElementById("focus-criterion");
+      const evidenceCount = document.getElementById("evidence-count");
+      const transcriptHeadline = document.getElementById("transcript-headline");
+      const transcriptRows = document.getElementById("transcript-rows");
+      const evaluationHeadline = document.getElementById("evaluation-headline");
+      const evaluationCurrent = document.getElementById("evaluation-current");
+      const evaluationList = document.getElementById("evaluation-list");
+
+      function formatCriterionLabel(value) {
+        return value.replaceAll("_", " ");
+      }
+
+      function scoreBand(score) {
+        if (score >= 4) return "high";
+        if (score >= 3) return "mid";
+        return "low";
+      }
+
+      function setError(message) {
+        errorNode.hidden = !message;
+        errorNode.textContent = message || "";
+      }
+
+      function setSubmitting(isSubmitting) {
+        submitButton.disabled = isSubmitting;
+        submitLabel.textContent = isSubmitting ? "Uploading presentation..." : "Get feedback";
+      }
+
+      function setSelectedFileLabel() {
+        const file = fileInput.files && fileInput.files[0];
+        selectedFile.textContent = file
+          ? `${file.name} selected`
+          : "No file chosen yet.";
+      }
+
+      function updateProgress(status, stage, progress, message) {
+        const normalizedProgress = Math.max(0, Math.min(progress || 0, 100));
+        const stageName = formatCriterionLabel(stage || status || "queued");
+
+        statusPill.textContent = stage || status;
+        statusPill.dataset.state = status;
+        statusMessage.textContent = message || "";
+        statusStage.textContent = stageName;
+        progressBar.style.width = `${normalizedProgress}%`;
+        progressLabel.textContent = `${Math.round(normalizedProgress)}%`;
+
+        Array.from(stageList.querySelectorAll("li")).forEach((item) => {
+          item.dataset.state = "";
+          const itemIndex = STAGE_ORDER.indexOf(item.dataset.stage);
+          const stageIndex = STAGE_ORDER.indexOf(stage);
+
+          if (item.dataset.stage === stage) {
+            item.dataset.state = status === "failed" ? "failed" : "active";
+          } else if (
+            normalizedProgress >= 100 ||
+            (stageIndex !== -1 && itemIndex !== -1 && itemIndex < stageIndex)
+          ) {
+            item.dataset.state = "done";
+          }
+        });
+      }
+
+      function formatQuestionLabel(value) {
+        if (!value) return "Criterion";
+        return value.replaceAll("_", " ");
+      }
+
+      function formatCriterionStateLabel(status) {
+        if (status === "completed") return "Scored";
+        if (status === "running") return "In review";
+        return "Queued";
+      }
+
+      function renderTranscriptionState(transcription) {
+        transcriptHeadline.textContent =
+          transcription?.headline ||
+          "Screenshots and transcript excerpts will appear here while the presentation is being processed.";
+
+        const rows = Array.isArray(transcription?.rows) ? transcription.rows : [];
+        transcriptRows.replaceChildren();
+
+        if (!rows.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 3;
+          cell.className = "empty-cell";
+          cell.textContent = "Waiting for the first extraction artifacts.";
+          row.append(cell);
+          transcriptRows.append(row);
+          return;
+        }
+
+        rows.forEach((item) => {
+          const row = document.createElement("tr");
+
+          const timeCell = document.createElement("td");
+          const timeLabel = document.createElement("span");
+          timeLabel.className = "time-chip";
+          timeLabel.textContent = item.timestamp || "--:--:--";
+          timeCell.append(timeLabel);
+
+          const frameCell = document.createElement("td");
+          if (item.screenshot_url) {
+            const image = document.createElement("img");
+            image.className = "transcript-thumb";
+            image.src = item.screenshot_url;
+            image.alt = `Frame captured at ${item.timestamp || "unknown time"}`;
+            image.loading = "lazy";
+            frameCell.append(image);
+          } else {
+            const placeholder = document.createElement("div");
+            placeholder.className = "thumb-placeholder";
+            placeholder.textContent = "No frame";
+            frameCell.append(placeholder);
+          }
+
+          const excerptCell = document.createElement("td");
+          excerptCell.className = "transcript-copy";
+          excerptCell.textContent =
+            item.transcript_excerpt || "Transcription is in progress for this moment in the video.";
+
+          row.append(timeCell, frameCell, excerptCell);
+          transcriptRows.append(row);
+        });
+      }
+
+      function renderCurrentCriterion(criterion) {
+        evaluationCurrent.replaceChildren();
+        const kicker = document.createElement("p");
+        kicker.className = "evaluation-kicker";
+        kicker.textContent = criterion ? "Current question" : "Current question";
+
+        const title = document.createElement("h4");
+        const body = document.createElement("p");
+
+        if (!criterion) {
+          evaluationCurrent.classList.add("is-empty");
+          title.textContent = "Waiting for rubric scoring to begin.";
+          body.textContent = "No reasoning is available yet.";
+          evaluationCurrent.append(kicker, title, body);
+          return;
+        }
+
+        evaluationCurrent.classList.remove("is-empty");
+        title.textContent = criterion.question || formatQuestionLabel(criterion.label);
+
+        const status = document.createElement("span");
+        status.className = "criterion-status";
+        status.dataset.state = criterion.status || "pending";
+        status.textContent = formatCriterionStateLabel(criterion.status);
+
+        const score = document.createElement("strong");
+        score.className = "criterion-inline-score";
+        score.textContent =
+          criterion.status === "completed" ? `${criterion.score} / 5` : "Scoring in progress";
+
+        body.textContent =
+          criterion.reasoning ||
+          "The model is reviewing transcript and screenshot evidence for this criterion.";
+
+        evaluationCurrent.append(kicker, title, status, score, body);
+      }
+
+      function renderEvaluationState(evaluation) {
+        evaluationHeadline.textContent =
+          evaluation?.headline ||
+          "Each judging criterion will be scored one at a time before the final result is returned.";
+
+        const criteria = Array.isArray(evaluation?.criteria) ? evaluation.criteria : [];
+        const currentCriterion =
+          criteria.find((item) => item.key === evaluation?.active_key) ||
+          criteria.find((item) => item.status === "running") ||
+          [...criteria].reverse().find((item) => item.status === "completed") ||
+          null;
+
+        renderCurrentCriterion(currentCriterion);
+
+        evaluationList.replaceChildren();
+        if (!criteria.length) {
+          return;
+        }
+
+        criteria.forEach((criterion, index) => {
+          const card = document.createElement("article");
+          card.className = "criterion-card";
+          card.dataset.state = criterion.status || "pending";
+
+          const header = document.createElement("div");
+          header.className = "criterion-card-header";
+
+          const order = document.createElement("span");
+          order.className = "criterion-order";
+          order.textContent = `${String(index + 1).padStart(2, "0")}`;
+
+          const meta = document.createElement("div");
+          const label = document.createElement("h4");
+          label.textContent = criterion.label || formatQuestionLabel(criterion.key);
+          const question = document.createElement("p");
+          question.className = "criterion-question";
+          question.textContent = criterion.question || criterion.description || "";
+          meta.append(label, question);
+
+          const state = document.createElement("span");
+          state.className = "criterion-status";
+          state.dataset.state = criterion.status || "pending";
+          state.textContent = formatCriterionStateLabel(criterion.status);
+
+          header.append(order, meta, state);
+
+          const details = document.createElement("p");
+          details.className = "criterion-reasoning";
+          details.textContent =
+            criterion.reasoning ||
+            (criterion.status === "completed"
+              ? "No reasoning returned."
+              : "Waiting for this criterion to be scored.");
+
+          card.append(header, details);
+
+          if (criterion.status === "completed") {
+            const footer = document.createElement("div");
+            footer.className = "criterion-footer";
+
+            const score = document.createElement("strong");
+            score.className = "criterion-score";
+            score.textContent = `${criterion.score} / 5`;
+
+            const evidence = document.createElement("span");
+            evidence.className = "criterion-evidence";
+            evidence.textContent = Array.isArray(criterion.evidence_timestamps) &&
+              criterion.evidence_timestamps.length
+              ? criterion.evidence_timestamps.join(", ")
+              : "No timestamps cited";
+
+            footer.append(score, evidence);
+            card.append(footer);
+          }
+
+          evaluationList.append(card);
+        });
+      }
+
+      function renderLiveState(liveState) {
+        renderTranscriptionState(liveState?.transcription);
+        renderEvaluationState(liveState?.evaluation);
+      }
+
+      function renderResult(payload) {
+        const review = payload.review;
+        const entries = Object.entries(review.criterion_scores || {});
+        const sortedEntries = [...entries].sort((left, right) => right[1] - left[1]);
+        const bestEntry = sortedEntries[0];
+        const focusEntry = sortedEntries[sortedEntries.length - 1];
+        const timestampsList = review.evidence_timestamps.length
+          ? review.evidence_timestamps
+          : ["No timestamps returned."];
+        const risksList = review.risks_or_uncertainties.length
+          ? review.risks_or_uncertainties
+          : ["No major uncertainties reported."];
+
+        submissionName.textContent = payload.submission.name || "Presentation";
+        overallScore.textContent = review.overall_presentation_score;
+        overallScoreWrap.dataset.band = scoreBand(review.overall_presentation_score);
+        summaryComment.textContent = review.summary_comment || "No summary returned.";
+        bestCriterion.textContent = bestEntry
+          ? `${formatCriterionLabel(bestEntry[0])} (${bestEntry[1]}/5)`
+          : "Not available";
+        focusCriterion.textContent = focusEntry
+          ? `${formatCriterionLabel(focusEntry[0])} (${focusEntry[1]}/5)`
+          : "Not available";
+        evidenceCount.textContent = `${review.evidence_timestamps.length || 0} ${
+          review.evidence_timestamps.length === 1 ? "timestamp" : "timestamps"
+        }`;
+
+        scoreGrid.replaceChildren();
+        entries.forEach(([key, score]) => {
+          const card = document.createElement("article");
+          card.className = "score-card";
+          card.dataset.band = scoreBand(score);
+
+          const label = document.createElement("h3");
+          label.textContent = formatCriterionLabel(key);
+
+          const value = document.createElement("strong");
+          value.textContent = `${score} / 5`;
+
+          const comment = document.createElement("p");
+          comment.textContent = review.criterion_comments[key] || "No comment returned.";
+
+          card.append(label, value, comment);
+          scoreGrid.append(card);
+        });
+
+        timestamps.replaceChildren();
+        timestampsList.forEach((timestamp) => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = timestamp;
+          timestamps.append(chip);
+        });
+
+        risks.replaceChildren();
+        risksList.forEach((riskText) => {
+          const item = document.createElement("li");
+          item.textContent = riskText;
+          risks.append(item);
+        });
+
+        resultsPanel.hidden = false;
+        resultsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      async function pollJob(jobId) {
+        while (true) {
+          const response = await fetch(`/api/evaluations/${jobId}`);
+          const payload = await response.json();
+          updateProgress(
+            payload.status,
+            payload.stage,
+            payload.progress,
+            payload.error || payload.message,
+          );
+          renderLiveState(payload.live_state || payload.result?.live_state);
+
+          if (payload.status === "completed") {
+            renderResult(payload.result);
+            setSubmitting(false);
+            window.dispatchEvent(
+              new CustomEvent("evaluation:completed", { detail: payload.result }),
+            );
+            return;
+          }
+
+          if (payload.status === "failed") {
+            setError(payload.error || "Evaluation failed.");
+            setSubmitting(false);
+            return;
+          }
+
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        }
+      }
+
+      fileInput.addEventListener("change", setSelectedFileLabel);
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setError("");
+        resultsPanel.hidden = true;
+
+        if (!fileInput.files.length) {
+          setError("Choose a video file to evaluate.");
+          return;
+        }
+
+        const formData = new FormData();
+        const file = fileInput.files[0];
+        formData.append("file", file);
+        statusFile.textContent = file.name;
+
+        statusPanel.hidden = false;
+        setSubmitting(true);
+        updateProgress("queued", "queued", 2, "Uploading file.");
+        statusPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        const response = await fetch("/api/evaluations", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          setError(payload.detail || "Upload failed.");
+          statusPanel.hidden = true;
+          setSubmitting(false);
+          return;
+        }
+
+        const payload = await response.json();
+        updateProgress(payload.status, payload.stage, payload.progress, payload.message);
+        renderLiveState(payload.live_state);
+        await pollJob(payload.job_id);
+      });
+
+      setSelectedFileLabel();
+      renderLiveState();
+    </script>
+  </body>
+</html>
